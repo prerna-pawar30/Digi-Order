@@ -12,6 +12,7 @@
 
 import axios from "axios";
 import { API_ROUTES, PERMISSIONS } from "./ApiRoutes";
+import { friendlyErrorMessage, notifySessionExpired, reportServerUnreachable } from "../utils/appHealth";
 
 // ── Token storage ─────────────────────────────────────────────
 const TOKEN_KEY = "digident_token";
@@ -81,8 +82,12 @@ const flushQueue = (error) => {
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error.config || {};
     const status = error.response?.status;
+
+    // No response at all (offline / server down / blocked): one clear message for the user.
+    if (!error.response && !axios.isCancel(error)) reportServerUnreachable();
+    error.friendlyMessage = friendlyErrorMessage(error);
     const isAuthRoute =
       originalRequest?.url === API_ROUTES.AUTH.LOGIN ||
       originalRequest?.url === API_ROUTES.AUTH.REFRESH_TOKEN;
@@ -108,6 +113,7 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         flushQueue(refreshError);
         tokenStorage.clear();
+        notifySessionExpired();
         window.dispatchEvent(new CustomEvent("auth:logout"));
         return Promise.reject(refreshError);
       } finally {
@@ -168,7 +174,7 @@ export const EmployeeService = {
   },
 
   verifyEmail: async (token) => {
-    const response = await apiClient.post(API_ROUTES.EMPLOYEE.VERIFY_EMAIL(token));
+    const response = await apiClient.get(API_ROUTES.EMPLOYEE.VERIFY_EMAIL(token));
     return response.data;
   },
 };

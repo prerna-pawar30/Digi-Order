@@ -10,9 +10,14 @@ import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { ThemeProvider } from "./context/ThemeContext.jsx";
 import "./index.css";
+import AppErrorBoundary from "./components/AppErrorBoundary.jsx";
+import { installAppHealth } from "./utils/appHealth.js";
+
+installAppHealth();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
+    <AppErrorBoundary>
     <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
@@ -31,5 +36,6 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
+    </AppErrorBoundary>
   </React.StrictMode>
 );
